@@ -1,6 +1,5 @@
-# 三语屋 TRI LINGO · 自托管包
+# 三语屋 TRI LINGO ·
 
-这一份是「没有豆包水印、能装成 App、断网也能开」的版本。
 
 ## 里面有什么
 
@@ -12,17 +11,7 @@
 | `icon-192.png` / `icon-512.png` | 桌面图标 |
 | `apple-touch-icon.png` | iPhone 桌面图标 |
 
-## 怎么上线（推荐 Cloudflare Pages，免费、不用备案）
-
-1. 打开 https://dash.cloudflare.com/ ，注册或登录（邮箱就行）。
-2. 左侧选 **Workers & Pages** → **Create** → **Pages** → **Upload assets**。
-3. 项目名填 `trilingo`（会变成 `trilingo.pages.dev` 这样的地址）。
-4. 把这个文件夹里的文件全选拖进去（或上传 `pwa_site.zip` 解压后的内容），点 **Deploy**。
-5. 一两分钟后给你一个 `https://trilingo.pages.dev` 的地址，打开就是你的站，没有水印、没有 `doubao.link` 后缀。
-
-## 装到手机主屏幕
-
-- **iPhone**：用 Safari 打开上面的地址 → 底部「分享」→「添加到主屏幕」。
+## 怎么上线（推荐 Cloudflare Pages，免费、不用 **iPhone**：用 Safari 打开上面的地址 → 底部「分享」→「添加到主屏幕」。
 - **安卓**：用 Chrome 打开 → 右上「⋮」→「安装应用 / 添加到主屏幕」。
 - 装完是全屏的，没有地址栏，图标就是那三条横杠。
 
