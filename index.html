@@ -653,6 +653,19 @@ h1 em{font-style:normal;background:linear-gradient(105deg,var(--en),var(--ja) 50
 .dsyn em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--tx3);opacity:.8;margin-right:2px}
 .dsyn-i{font-size:12px;padding:3px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--tx2);cursor:pointer}
 .dsyn-i:hover{border-color:var(--c);color:var(--c)}
+
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);z-index:99;display:none;align-items:flex-end;justify-content:center}
+.sheet-mask.on{display:flex}
+.sheet{width:100%;max-width:520px;background:#15161c;border:1px solid rgba(255,255,255,.09);border-radius:20px 20px 0 0;padding:12px 13px calc(13px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.sheet-t{font-size:13px;font-weight:800;color:var(--tx);padding:6px 5px 2px}
+.sheet-h{font-size:11.5px;color:var(--tx3);padding:0 5px 8px;line-height:1.5}
+.sheet-b{font:inherit;font-size:14px;font-weight:700;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);color:var(--tx);cursor:pointer}
+.sheet-b:active{transform:scale(.985)}
+.sheet-b.danger{color:#ff8a8a;border-color:rgba(255,110,110,.22)}
+.sheet-b.cancel{text-align:center;color:var(--tx2);background:transparent;border-color:transparent}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,14px);opacity:0;transition:opacity .25s,transform .25s;background:rgba(26,27,34,.97);border:1px solid rgba(255,255,255,.13);color:var(--tx);font-size:13px;font-weight:600;line-height:1.5;padding:10px 16px;border-radius:12px;z-index:120;max-width:82vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -666,10 +679,22 @@ h1 em{font-style:normal;background:linear-gradient(105deg,var(--en),var(--ja) 50
     <div class="nav-right">
       <div class="pill rv-pill" id="navRvPill" onclick="go('#/review')">今日复习 <b id="navRv">0</b></div>
       <div class="pill">已掌握 <b id="navCount">0</b></div>
-      <button class="ghost-btn" onclick="resetAll()">重置</button>
+      <button class="ghost-btn" onclick="openDataPanel()">记录</button>
     </div>
   </div>
 </nav>
+
+<div class="sheet-mask" id="dataMask" onclick="if(event.target===this)closeDataPanel()">
+  <div class="sheet">
+    <div class="sheet-t">学习记录</div>
+    <div class="sheet-h">导出的文件存到微信收藏或「文件」App，换手机、清缓存都能导回来</div>
+    <button class="sheet-b" onclick="exportData()">导出记录（存成文件）</button>
+    <button class="sheet-b" onclick="document.getElementById('impFile').click()">导入记录（选文件恢复）</button>
+    <button class="sheet-b danger" onclick="resetAll()">清空全部记录</button>
+    <button class="sheet-b cancel" onclick="closeDataPanel()">取消</button>
+  </div>
+</div>
+<input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importData(this)">
 
 <main id="app"></main>
 
@@ -2012,7 +2037,83 @@ const TILDE_SVG = '<svg class="tlwave" viewBox="0 0 12 4" preserveAspectRatio="n
 function fmtIPA(s){
   return String(s).replace(/([^\u0303])\u0303/g, `<span class="tl">$1${TILDE_SVG}</span>`);
 }
+function toast(msg){
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = msg;
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>d.classList.add('on'));
+  setTimeout(()=>{ d.classList.remove('on'); setTimeout(()=>d.remove(), 320); }, 2300);
+}
+function openDataPanel(){
+  document.getElementById('dataMask').classList.add('on');
+}
+function closeDataPanel(){
+  document.getElementById('dataMask').classList.remove('on');
+}
+function collectBackup(){
+  const out = {app:'trilingo', ver:1, ts:Date.now(), data:{}};
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    if(k && k.indexOf('trilingo')===0) out.data[k] = localStorage.getItem(k);
+  }
+  return out;
+}
+function backupName(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return 'trilingo-backup-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.json';
+}
+async function exportData(){
+  const o = collectBackup();
+  if(!Object.keys(o.data).length){
+    toast('还没有学习记录，先学几个词再来导出');
+    return;
+  }
+  const txt = JSON.stringify(o), name = backupName();
+  closeDataPanel();
+  try{
+    const file = new File([txt], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'三语屋学习记录'});
+      return;
+    }
+  }catch(e){}
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'application/json'}));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('已导出 '+name);
+}
+function importData(inp){
+  const f = inp.files && inp.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    let o = null;
+    try{ o = JSON.parse(rd.result); }catch(e){}
+    if(!o || !o.data || typeof o.data !== 'object'){
+      toast('读不出来，确认选的是 trilingo-backup 开头的 .json');
+      inp.value = '';
+      return;
+    }
+    const ks = Object.keys(o.data).filter(k=>k.indexOf('trilingo')===0);
+    if(!ks.length){
+      toast('文件里没有学习记录');
+      inp.value = '';
+      return;
+    }
+    if(!confirm('用这份记录覆盖当前进度？共 '+ks.length+' 项。')){ inp.value = ''; return; }
+    ks.forEach(k=>{ try{ localStorage.setItem(k, String(o.data[k])); }catch(e){} });
+    toast('导入完成，正在刷新');
+    setTimeout(()=>location.reload(), 700);
+  };
+  rd.readAsText(f);
+  inp.value = '';
+}
 function resetAll(){
+  closeDataPanel();
   if(!confirm('清空所有学习进度与复习队列？')) return;
   store = {known:{en:[],ja:[],fr:[]}};
   rv = {};
