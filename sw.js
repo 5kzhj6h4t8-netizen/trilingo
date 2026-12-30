@@ -1,5 +1,5 @@
 /* 三语屋 TRI LINGO - Service Worker */
-const CACHE = 'trilingo-v39';
+const CACHE = 'trilingo-v40';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function(e){

@@ -1096,7 +1096,9 @@ function needBlob(kind, cb){
 function softRender(){
   const ae = document.activeElement;
   if(ae && ae.id === 'dictInput') return;
-  if(state.route==='en' || state.route==='ja' || state.route==='fr') render();
+  if(state.route==='en' || state.route==='ja' || state.route==='fr'){ render(); return; }
+  const gi = document.getElementById('gInput');
+  if(gi && gi.value.trim()) gSearchRun(gi.value);
 }
 
 function loadDict(lang){
@@ -1524,6 +1526,9 @@ function gSearchRun(q){
   const ql = q.toLowerCase();
   let html = '';
   ['en','ja','fr'].forEach(function(lang){
+    if(!_dicts[lang]) loadDict(lang);
+  });
+  ['en','ja','fr'].forEach(function(lang){
     const rows = _dicts[lang];
     if(!rows) return;
     const pref = [], mid = [];
@@ -1561,7 +1566,13 @@ function gSearchRun(q){
     if(total > 4) html += '<div class="gres-more">' + G_LANG_NAME[lang] + '还有 ' + total + ' 条，点上面任一条进词库接着翻</div>';
   });
   box.className = 'gres on';
-  box.innerHTML = html || '<div class="gres-more">没找到，换个拼写或输中文试试</div>';
+  if(!html){
+    const loading = ['en','ja','fr'].some(function(l){ return !_dicts[l]; });
+    html = '<div class="gres-more">' + (loading
+      ? '词库还在下载（第一次要十几秒），下完会自动出结果'
+      : '没找到，换个拼写或输中文试试') + '</div>';
+  }
+  box.innerHTML = html;
 }
 function gOpen(lang, w){
   state.gJump = {lang:lang, w:w};
@@ -1574,7 +1585,6 @@ function gOpen(lang, w){
 function bindGlobalSearch(){
   const inp = document.getElementById('gInput');
   if(!inp) return;
-  ['en','ja','fr'].forEach(function(l){ loadDict(l); });
   let timer = null;
   inp.addEventListener('input', function(){
     clearTimeout(timer);
